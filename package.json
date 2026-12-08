@@ -23,7 +23,7 @@
     "@netlify/zip-it-and-ship-it": "16.5.1",
     "@types/node": "22.19.0",
     "smol-toml": "1.9.1",
-    "terser": "^5.44.0",
+    "terser": "^5.51.3",
     "typescript": "5.9.3",
     "uglifycss": "^0.0.29"
   }
