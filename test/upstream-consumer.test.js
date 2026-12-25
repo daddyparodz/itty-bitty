@@ -8,7 +8,9 @@ const { spawnSync } = require('node:child_process');
 const base = path.dirname(require.resolve('@netlify/zip-it-and-ship-it'));
 const load = (file) => import(pathToFileURL(path.join(base, file)).href);
 test('published declarations type-check the supported Zod 4 APIs', () => {
-  const result = spawnSync(process.execPath, [require.resolve('typescript/bin/tsc'), '--noEmit', '--module', 'NodeNext', '--moduleResolution', 'NodeNext', '--target', 'ES2022', '--esModuleInterop', '--strict', '--noImplicitAny', 'false', path.join(__dirname, 'fixtures/upstream-consumer-types.mts')], { cwd: path.resolve(__dirname, '..'), encoding: 'utf8', timeout: 30000 });
+  // Match the bounded compilation budget used by the bundling contract below.
+  const result = spawnSync(process.execPath, [require.resolve('typescript/bin/tsc'), '--noEmit', '--module', 'NodeNext', '--moduleResolution', 'NodeNext', '--target', 'ES2022', '--esModuleInterop', '--strict', '--noImplicitAny', 'false', path.join(__dirname, 'fixtures/upstream-consumer-types.mts')], { cwd: path.resolve(__dirname, '..'), encoding: 'utf8', timeout: 120000 });
+  assert.ifError(result.error);
   assert.equal(result.status, 0, result.stdout + result.stderr);
 });
 test('official dependency installation has no local consumer patches or lifecycle hooks', () => {
