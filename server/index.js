@@ -95,12 +95,9 @@ app.get('*', (req, res, next) => {
 
 app.use(express.static(DOCS_DIR, {
   extensions: ['html'],
-  setHeaders(res, filePath) {
-    if (filePath.endsWith('.html')) {
-      res.setHeader('Cache-Control', 'no-cache');
-    } else {
-      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-    }
+  setHeaders(res) {
+    // Self-hosted files keep their names across releases; revalidate cached bytes.
+    res.setHeader('Cache-Control', 'no-cache');
   },
 }));
 
