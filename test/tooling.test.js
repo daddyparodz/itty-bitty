@@ -7,6 +7,37 @@ const { spawnSync } = require('node:child_process');
 const { createRequire } = require('node:module');
 const root = path.resolve(__dirname, '..');
 
+test('self-hosting revalidates fixed-name static assets instead of caching them immutably', () => {
+  const vm = require('node:vm');
+  let staticOptions;
+  const app = { disable() {}, use() {}, get() {}, listen() {} };
+  const express = () => app;
+  express.static = (_directory, options) => {
+    staticOptions = options;
+    return () => {};
+  };
+  const serverPath = path.join(root, 'server', 'index.js');
+  const source = fs.readFileSync(serverPath, 'utf8');
+  vm.runInNewContext(source, {
+    __dirname: path.dirname(serverPath),
+    process: { env: { REQUEST_LOG: 'silent' } },
+    console: { log() {}, error() {} },
+    require(name) {
+      if (name === 'path') return path;
+      if (name === 'express') return express;
+      if (['compression', 'morgan', 'sharp'].includes(name)) return () => () => {};
+      throw Error('Unexpected dependency: ' + name);
+    },
+  }, { filename: serverPath });
+  assert.equal(typeof staticOptions?.setHeaders, 'function');
+  for (const asset of ['index.html', 'index.js', 'base.css', 'render/color.js', 'js/gzip/pako.min.js', 'favicon.svg']) {
+    const headers = {};
+    staticOptions.setHeaders({ setHeader(key, value) { headers[key.toLowerCase()] = value; } },
+      path.join(root, 'docs', asset));
+    assert.equal(headers['cache-control'], 'no-cache', asset);
+  }
+});
+
 test('function tooling is declared directly using the supported Node 22 runtime', () => {
   const manifest = require('../package.json');
   assert.equal(manifest.engines.node, '>=22.13.0');
